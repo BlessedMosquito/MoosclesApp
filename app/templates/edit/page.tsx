@@ -7,6 +7,8 @@ import { IconPlus, IconTrash } from '@tabler/icons-react';
 import BackButton from '@/components/ui/buttons/BackButton';
 import Button from '@/components/ui/buttons/Button';
 import ErrorPopUp from '@/components/ui/feedback/ErrorPopUp';
+import Skeleton from '@/components/ui/feedback/Skeleton';
+import ExerciseListSkeleton from '@/components/ui/ExerciseListSkeleton';
 import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
 import QuestionPopUp from '@/components/ui/popups/QuestionPopUp';
 import TopBar from '@/components/ui/topBar/TopBar';
@@ -151,11 +153,17 @@ function EditTemplateContent() {
         )}
 
         {isLoading ? (
-          <div className="template-empty">
-            <LoadingCircle />
-          </div>
-        ) : template ? (
           <>
+            <header className="workout-data-header">
+              <Skeleton width={120} height={28} />
+              <Skeleton width={140} height={14} className="mt-1" />
+            </header>
+            <div className="list-group mt-4">
+              <ExerciseListSkeleton showChevron={false} />
+            </div>
+          </>
+        ) : template ? (
+          <div className="template-edit">
             <header className="workout-data-header">
               <h2 className="workout-data-heading">
                 {isRepetitionBased ? 'Exercises' : 'Template'}
@@ -166,83 +174,78 @@ function EditTemplateContent() {
             </header>
 
             {isRepetitionBased ? (
-              <>
-                {exercises.length === 0 ? (
-                  <p className="template-hint">
+              <div className="list-group">
+                {exercises.length === 0 && (
+                  <div className="list-row list-row-muted">
                     Add exercises that should be created with every workout from
                     this template.
-                  </p>
-                ) : (
-                  <ul className="template-exercises">
-                    <AnimatePresence initial={false}>
-                      {exercises.map((exercise, index) => (
-                        <motion.li
-                          key={exercise.id}
-                          layout
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, x: -24 }}
-                          transition={{ duration: 0.2 }}
-                          className="template-exercise"
-                        >
-                          <span className="accordion-index">{index + 1}</span>
-                          <span className="template-exercise-name">
-                            {exercise.name}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${exercise.name}`}
-                            disabled={deletingExerciseId !== null}
-                            onClick={() => removeExercise(exercise.id)}
-                            className="icon-btn set-delete"
-                          >
-                            {deletingExerciseId === exercise.id ? (
-                              <LoadingCircle size={16} />
-                            ) : (
-                              <IconTrash size={18} stroke={1.75} />
-                            )}
-                          </button>
-                        </motion.li>
-                      ))}
-                    </AnimatePresence>
-                  </ul>
+                  </div>
                 )}
-
-                <div className="mt-4">
-                  <Button
-                    width="full"
-                    variant="secondary"
-                    onClick={openExercisePicker}
-                  >
-                    <IconPlus size={18} stroke={2.25} />
-                    Add exercise
-                  </Button>
-                </div>
-              </>
+                <AnimatePresence initial={false}>
+                  {exercises.map((exercise) => (
+                    <motion.div
+                      key={exercise.id}
+                      layout
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="list-row"
+                    >
+                      <span className="list-row-title">{exercise.name}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${exercise.name}`}
+                        disabled={deletingExerciseId !== null}
+                        onClick={() => removeExercise(exercise.id)}
+                        className="exercise-set-delete"
+                      >
+                        {deletingExerciseId === exercise.id ? (
+                          <LoadingCircle size={16} />
+                        ) : (
+                          <IconTrash size={18} stroke={1.75} />
+                        )}
+                      </button>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+                <motion.button
+                  layout
+                  type="button"
+                  onClick={openExercisePicker}
+                  className="list-row list-row-button list-row-accent"
+                >
+                  <IconPlus size={18} stroke={2.25} />
+                  Add exercise
+                </motion.button>
+              </div>
             ) : (
-              <p className="template-hint">
-                Workouts created from this template get its name and type. Add
-                the data after the workout.
-              </p>
+              <div className="list-group">
+                <div className="list-row list-row-muted">
+                  Workouts created from this template get its name and type. Add
+                  the data after the workout.
+                </div>
+              </div>
             )}
 
-            <div className="template-actions">
-              <Button
-                width="full"
-                onClick={() => router.push('/library?tab=templates')}
-              >
-                Done
-              </Button>
+            <Button
+              width="full"
+              onClick={() => router.push('/library?tab=templates')}
+            >
+              Done
+            </Button>
+
+            <div className="list-group">
               <button
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setShowDeletePopUp(true)}
-                className="accordion-delete"
+                className="list-row list-row-button list-row-danger"
               >
                 {isDeleting ? <LoadingCircle size={16} /> : 'Delete template'}
               </button>
             </div>
-          </>
+          </div>
         ) : null}
       </div>
 

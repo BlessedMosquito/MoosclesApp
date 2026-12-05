@@ -1,12 +1,13 @@
 'use client';
 
 import { getSafeInternalPath } from '@/lib/utils';
+import { formatWeight } from '@/lib/format';
 import Button from '@/components/ui/buttons/Button';
-import SaveIcon from '@/components/icons/SaveIcon';
-import { IconPlus } from '@tabler/icons-react';
+import { IconChevronRight, IconPlus } from '@tabler/icons-react';
 import ErrorPopUp from '@/components/ui/feedback/ErrorPopUp';
-import ExerciseAccordion from '@/components/ui/ExerciseAccordion';
+import ExerciseDetail, { SetDraft } from '@/components/ui/ExerciseDetail';
 import ExerciseListSkeleton from '@/components/ui/ExerciseListSkeleton';
+import SwipeRow from '@/components/ui/SwipeRow';
 import {
   deleteExercise,
   getExercisesByWorkout,
@@ -15,7 +16,6 @@ import {
 import {
   addSets,
   deleteSet,
-  getSetsByExercise,
   getSetsByExercises,
   groupSetsByExercise,
   ReturnGetSetsData,
@@ -23,7 +23,9 @@ import {
 import { deleteWorkout, getWorkoutById } from '@/services/workouts';
 import { Mode } from '@/types/common';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { spring } from '@/lib/motion';
 import QuestionPopUp from '@/components/ui/popups/QuestionPopUp';
 import { useToast } from '@/lib/toast-context';
 import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
@@ -36,14 +38,21 @@ import {
   PENDING_EXERCISE_WORKOUT_ID_KEY,
 } from '@/app/constants/storageConstants';
 
-type SetDraft = {
-  reps: string;
-  weight: string;
-};
-
 const decimalWeightPattern = /^\d+(?:[.,]\d{1,2})?$/;
 
 const UNDO_WINDOW_MS = 5000;
+
+const viewVariants = {
+  enter: (direction: number) => ({
+    x: direction > 0 ? '100%' : '-30%',
+    opacity: direction > 0 ? 1 : 0,
+  }),
+  center: { x: '0%', opacity: 1 },
+  exit: (direction: number) => ({
+    x: direction > 0 ? '-30%' : '100%',
+    opacity: direction > 0 ? 0 : 1,
+  }),
+};
 
 export default function AddWorkoutDataRepetitionBased() {
   const router = useRouter();
@@ -56,22 +65,24 @@ export default function AddWorkoutDataRepetitionBased() {
   const isPreview = mode === 'PREVIEW';
   const isEditing = isPreview && searchParams.get('edit') === '1';
   const returnTo = getSafeInternalPath(searchParams.get('returnTo'));
+  const activeExerciseId = searchParams.get('exercise');
 
   const [workoutName, setWorkoutName] = useState('Workout');
   const [workoutType, setWorkoutType] = useState('');
+  const [workoutDate, setWorkoutDate] = useState<string | null>(null);
   const [exercises, setExercises] = useState<ReturnGetExercisesData[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [expandedExerciseId, setExpandedExerciseId] = useState<string | null>(
-    null
-  );
   const [setsByExercise, setSetsByExercise] = useState<
     Record<string, ReturnGetSetsData[]>
   >({});
-  const [setDrafts, setSetDrafts] = useState<Record<string, SetDraft>>({});
-  const [loadingSetsByExercise, setLoadingSetsByExercise] = useState<
-    Record<string, boolean>
-  >({});
   const [isLoading, setIsLoading] = useState(false);
+  const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
+  const [setToDelete, setSetToDelete] = useState<{
+    setId: string;
+    exerciseId: string;
+  } | null>(null);
+  const [exerciseToDelete, setExerciseToDelete] =
+    useState<ReturnGetExercisesData | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
   const [showDeleteWorkoutPopUp, setShowDeleteWorkoutPopUp] = useState(false);
@@ -82,6 +93,14 @@ export default function AddWorkoutDataRepetitionBased() {
   );
   const hiddenKeys = useRef(new Set<string>());
   const hiddenSetOrders = useRef(new Map<string, number>());
+  const viewedExerciseId = useRef(activeExerciseId);
+  const openedFromList = useRef(false);
+  const listScrollTop = useRef(0);
+
+  const activeExercise =
+    exercises.find((exercise) => String(exercise.id) === activeExerciseId) ??
+    null;
+  const viewDirection = activeExercise ? 1 : -1;
 
   useEffect(() => {
     const pending = pendingDeletes.current;
@@ -113,6 +132,7 @@ export default function AddWorkoutDataRepetitionBased() {
       if (workout) {
         setWorkoutName(workout.name);
         setWorkoutType(workout.workout_types.name?.toLowerCase() ?? '');
+        setWorkoutDate(workout.workout_date);
         setIsCompleted(workout.completed_at !== null);
       }
     }
@@ -132,7 +152,6 @@ export default function AddWorkoutDataRepetitionBased() {
         const setData = await getSetsByExercises(exerciseIds);
 
         setExercises(exerciseData);
-        setExpandedExerciseId(null);
         setSetsByExercise(
           groupSetsByExercise(
             exerciseIds,
@@ -141,7 +160,6 @@ export default function AddWorkoutDataRepetitionBased() {
             )
           )
         );
-        setSetDrafts({});
       } catch (loadError) {
         setError(
           loadError instanceof Error
@@ -156,7 +174,21 @@ export default function AddWorkoutDataRepetitionBased() {
   }, [workoutId, refreshKey]);
 
   useEffect(() => {
+    viewedExerciseId.current = activeExerciseId;
+  }, [activeExerciseId]);
+
+  useLayoutEffect(() => {
+    const scroller = document.querySelector('.app-main');
+    if (!scroller) return;
+    scroller.scrollTop = activeExerciseId ? 0 : listScrollTop.current;
+  }, [activeExerciseId]);
+
+  useEffect(() => {
     function handleReturn() {
+      const isExerciseView = new URLSearchParams(window.location.search).has(
+        'exercise'
+      );
+      if (viewedExerciseId.current || isExerciseView) return;
       setRefreshKey((current) => current + 1);
     }
     window.addEventListener('popstate', handleReturn);
@@ -227,27 +259,38 @@ export default function AddWorkoutDataRepetitionBased() {
     pendingDeletes.current.set(key, { timer, run });
   }
 
-  function handleDeleteExercise(exercise: ReturnGetExercisesData) {
-    if (isReadOnly) return;
+  async function handleDeleteExercise() {
+    const exercise = exerciseToDelete;
+    setExerciseToDelete(null);
+    setOpenSwipeId(null);
+    if (!exercise || isReadOnly) return;
 
     setExercises((current) =>
       current.filter((item) => item.id !== exercise.id)
     );
-    if (expandedExerciseId === String(exercise.id)) {
-      setExpandedExerciseId(null);
-    }
 
-    scheduleDelete({
-      key: `exercise-${exercise.id}`,
-      message: `${exercise.name} removed`,
-      remove: () => deleteExercise({ exerciseId: exercise.id }),
-      restore: () =>
-        setExercises((current) =>
-          [...current, exercise].sort(
-            (a, b) => a.exercise_order - b.exercise_order
-          )
-        ),
-    });
+    try {
+      await deleteExercise({ exerciseId: exercise.id });
+    } catch (deleteError) {
+      setExercises((current) =>
+        [...current, exercise].sort(
+          (a, b) => a.exercise_order - b.exercise_order
+        )
+      );
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : 'Could not delete exercise.'
+      );
+    }
+  }
+
+  function describeSet(setId: string, exerciseId: string) {
+    const sets = setsByExercise[exerciseId] ?? [];
+    const index = sets.findIndex((setItem) => String(setItem.id) === setId);
+    if (index === -1) return 'This set will be removed.';
+    const setItem = sets[index];
+    return `Set ${index + 1} (${setItem.reps} × ${formatWeight(Number(setItem.weight ?? 0))}) will be removed.`;
   }
 
   function handleDeleteSet(setId: string, exerciseId: string) {
@@ -284,61 +327,34 @@ export default function AddWorkoutDataRepetitionBased() {
     });
   }
 
-  async function toggleExercise(exercise: ReturnGetExercisesData) {
-    const exerciseId = String(exercise.id);
+  function openExercise(exercise: ReturnGetExercisesData) {
+    setOpenSwipeId(null);
+    const scroller = document.querySelector('.app-main');
+    listScrollTop.current = scroller?.scrollTop ?? 0;
+    openedFromList.current = true;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('exercise', String(exercise.id));
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  }
 
-    if (expandedExerciseId === exerciseId) {
-      setExpandedExerciseId(null);
+  function closeExercise() {
+    if (openedFromList.current) {
+      openedFromList.current = false;
+      router.back();
       return;
     }
-
-    setExpandedExerciseId(exerciseId);
-    setSetDrafts((c) => ({
-      ...c,
-      [exerciseId]: c[exerciseId] ?? { reps: '', weight: '' },
-    }));
-
-    if (setsByExercise[exerciseId]) return;
-
-    setLoadingSetsByExercise((c) => ({ ...c, [exerciseId]: true }));
-    setError(null);
-
-    try {
-      const setData = await getSetsByExercise(exercise.id);
-      setSetsByExercise((c) => ({
-        ...c,
-        [exerciseId]: (setData as ReturnGetSetsData[]).filter(
-          (setItem) => !hiddenKeys.current.has(`set-${setItem.id}`)
-        ),
-      }));
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error ? loadError.message : 'Could not load sets.'
-      );
-    } finally {
-      setLoadingSetsByExercise((c) => ({ ...c, [exerciseId]: false }));
-    }
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('exercise');
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
-  function updateSetDraft(
-    exerciseId: string,
-    field: keyof SetDraft,
-    value: string
+  async function handleAddSet(
+    exercise: ReturnGetExercisesData,
+    draft: SetDraft
   ) {
-    setSetDrafts((c) => ({
-      ...c,
-      [exerciseId]: {
-        ...(c[exerciseId] ?? { reps: '', weight: '' }),
-        [field]: value,
-      },
-    }));
-  }
-
-  async function handleAddSet(exercise: ReturnGetExercisesData) {
     if (isReadOnly) return false;
 
     const exerciseId = String(exercise.id);
-    const draft = setDrafts[exerciseId] ?? { reps: '', weight: '' };
     const reps = Number(draft.reps);
     const normalizedWeight = draft.weight.replace(',', '.');
     const weight = draft.weight.trim() === '' ? 0 : Number(normalizedWeight);
@@ -377,7 +393,6 @@ export default function AddWorkoutDataRepetitionBased() {
         ...c,
         [exerciseId]: [...existingSets, newSet as ReturnGetSetsData],
       }));
-      setSetDrafts((c) => ({ ...c, [exerciseId]: { reps: '', weight: '' } }));
       return true;
     } catch (saveError) {
       setError(
@@ -432,103 +447,190 @@ export default function AddWorkoutDataRepetitionBased() {
     <main className="page-section">
       <div className="page-content page-content-narrow">
         <TopBar
-          left={<BackButton onClick={() => leave('/library')} />}
-          center={workoutName}
+          left={
+            <BackButton
+              onClick={() =>
+                activeExercise ? closeExercise() : leave('/library')
+              }
+            />
+          }
+          center={activeExercise ? activeExercise.name : workoutName}
         />
 
         {error && (
           <ErrorPopUp onClose={() => setError(null)}>{error}</ErrorPopUp>
         )}
 
-        <header className="workout-data-header">
-          <h2 className="workout-data-heading">Exercises</h2>
-          {!isLoading && (
-            <p className="workout-data-subheading">
-              {[
-                workoutType,
-                `${exercises.length} ${exercises.length === 1 ? 'exercise' : 'exercises'}`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          )}
-        </header>
-
-        <section className="exercise-list">
-          {isLoading ? (
-            <ExerciseListSkeleton />
-          ) : (
-            exercises.map((exercise, index) => {
-              const exerciseId = String(exercise.id);
-              return (
-                <ExerciseAccordion
-                  key={exercise.id}
-                  exercise={exercise}
-                  index={index}
-                  isExpanded={expandedExerciseId === exerciseId}
-                  exerciseSets={setsByExercise[exerciseId] ?? []}
-                  setDraft={setDrafts[exerciseId] ?? { reps: '', weight: '' }}
-                  mode={isReadOnly ? 'PREVIEW' : isEditing ? 'EDIT' : mode}
-                  isLoadingSets={loadingSetsByExercise[exerciseId]}
-                  onToggle={toggleExercise}
-                  onDraftChange={updateSetDraft}
+        <div className="exercise-views">
+          <AnimatePresence
+            initial={false}
+            mode="popLayout"
+            custom={viewDirection}
+          >
+            {activeExercise ? (
+              <motion.div
+                key={`exercise-${activeExercise.id}`}
+                custom={viewDirection}
+                variants={viewVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={spring}
+              >
+                <ExerciseDetail
+                  exercise={activeExercise}
+                  sets={setsByExercise[String(activeExercise.id)] ?? []}
+                  workoutId={workoutId ?? ''}
+                  workoutDate={workoutDate}
+                  isReadOnly={isReadOnly}
                   onAddSet={handleAddSet}
-                  onDeleteExercise={() => handleDeleteExercise(exercise)}
-                  showDeletePopUp={handleDeleteSet}
+                  onDeleteSet={(setId, exerciseId) =>
+                    setSetToDelete({ setId, exerciseId })
+                  }
                 />
-              );
-            })
-          )}
-        </section>
-
-        {!isLoading && isCompleted && (
-          <div className="mt-4 flex">
-            <CompletedSection />
-          </div>
-        )}
-
-        {!isLoading && !isReadOnly && (
-          <div className="mt-4">
-            <Button
-              onClick={handleOpenExercisePicker}
-              width="full"
-              variant="secondary"
-            >
-              <IconPlus size={18} stroke={2.25} />
-              Add exercise
-            </Button>
-          </div>
-        )}
-
-        {!isLoading && isPreview && !isCompleted && (
-          <div className="workout-data-buttons mt-4">
-            {isEditing ? (
-              <Button onClick={() => setEditing(false)} width="full">
-                <SaveIcon />
-                Save
-              </Button>
+              </motion.div>
             ) : (
-              <>
-                <Button
-                  onClick={() => setEditing(true)}
-                  disabled={isDeleting}
-                  width="full"
-                >
-                  Edit
-                </Button>
-                <Button
-                  onClick={() => setShowDeleteWorkoutPopUp(true)}
-                  disabled={isDeleting}
-                  width="full"
-                  variant="danger"
-                >
-                  {isDeleting ? <LoadingCircle size={18} /> : 'Delete'}
-                </Button>
-              </>
+              <motion.div
+                key="exercise-list"
+                custom={viewDirection}
+                variants={viewVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={spring}
+              >
+                <header className="workout-data-header">
+                  <h2 className="workout-data-heading">Exercises</h2>
+                  {!isLoading && (
+                    <p className="workout-data-subheading">
+                      {[
+                        workoutType,
+                        `${exercises.length} ${exercises.length === 1 ? 'exercise' : 'exercises'}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
+                </header>
+
+                {!isLoading && exercises.length === 0 ? (
+                  <p className="exercise-rows-empty">No exercises yet.</p>
+                ) : (
+                  <section className="list-group mt-4">
+                    {isLoading ? (
+                      <ExerciseListSkeleton />
+                    ) : (
+                      exercises.map((exercise) => {
+                        const setCount = (
+                          setsByExercise[String(exercise.id)] ?? []
+                        ).length;
+                        const exerciseId = String(exercise.id);
+                        return (
+                          <SwipeRow
+                            key={exercise.id}
+                            isOpen={openSwipeId === exerciseId}
+                            onOpenChange={(open) =>
+                              setOpenSwipeId(open ? exerciseId : null)
+                            }
+                            onPress={() => {
+                              if (openSwipeId) setOpenSwipeId(null);
+                              else openExercise(exercise);
+                            }}
+                            onDelete={() => setExerciseToDelete(exercise)}
+                            deleteLabel={`Delete ${exercise.name}`}
+                            disabled={isReadOnly}
+                          >
+                            <span className="list-row-title">
+                              {exercise.name}
+                            </span>
+                            {setCount > 0 && (
+                              <span className="list-row-detail">
+                                {setCount} {setCount === 1 ? 'set' : 'sets'}
+                              </span>
+                            )}
+                            <span className="list-row-chevron">
+                              <IconChevronRight size={18} stroke={2} />
+                            </span>
+                          </SwipeRow>
+                        );
+                      })
+                    )}
+                  </section>
+                )}
+
+                {!isLoading && isCompleted && (
+                  <div className="mt-4 flex">
+                    <CompletedSection />
+                  </div>
+                )}
+
+                {!isLoading && !isReadOnly && (
+                  <div className="mt-4">
+                    <Button
+                      onClick={handleOpenExercisePicker}
+                      width="full"
+                      variant="secondary"
+                    >
+                      <IconPlus size={18} stroke={2.25} />
+                      Add exercise
+                    </Button>
+                  </div>
+                )}
+
+                {!isLoading && isPreview && !isCompleted && !isEditing && (
+                  <div className="workout-data-buttons mt-4">
+                    <Button
+                      onClick={() => setEditing(true)}
+                      disabled={isDeleting}
+                      width="full"
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      onClick={() => setShowDeleteWorkoutPopUp(true)}
+                      disabled={isDeleting}
+                      width="full"
+                      variant="danger"
+                    >
+                      {isDeleting ? <LoadingCircle size={18} /> : 'Delete'}
+                    </Button>
+                  </div>
+                )}
+              </motion.div>
             )}
-          </div>
-        )}
+          </AnimatePresence>
+        </div>
       </div>
+
+      {setToDelete && (
+        <QuestionPopUp
+          title="Delete set?"
+          text={describeSet(setToDelete.setId, setToDelete.exerciseId)}
+          noLabel="Cancel"
+          yesLabel="Delete"
+          tone="danger"
+          onYes={() => {
+            setSetToDelete(null);
+            handleDeleteSet(setToDelete.setId, setToDelete.exerciseId);
+          }}
+          onNo={() => setSetToDelete(null)}
+        />
+      )}
+
+      {exerciseToDelete && (
+        <QuestionPopUp
+          title="Delete exercise?"
+          text={`${exerciseToDelete.name} and its sets will be removed. This can't be undone.`}
+          noLabel="Cancel"
+          yesLabel="Delete"
+          tone="danger"
+          onYes={handleDeleteExercise}
+          onNo={() => {
+            setExerciseToDelete(null);
+            setOpenSwipeId(null);
+          }}
+        />
+      )}
 
       {showDeleteWorkoutPopUp && (
         <QuestionPopUp

@@ -164,6 +164,59 @@ export async function getExerciseHistories(): Promise<ExerciseHistory[]> {
     );
 }
 
+export async function getLastExerciseSession({
+  name,
+  exerciseListId,
+  excludeWorkoutId,
+  beforeDate,
+}: {
+  name: string;
+  exerciseListId: string | null;
+  excludeWorkoutId: string;
+  beforeDate?: string | null;
+}): Promise<ExerciseSession | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error('User not authenticated.');
+  }
+
+  let query = supabase
+    .from('exercises')
+    .select(EXERCISE_SELECT)
+    .eq('workouts.user_id', user.id)
+    .neq('workout_id', excludeWorkoutId);
+
+  query = exerciseListId
+    ? query.eq('exercise_list_id', exerciseListId)
+    : query.is('exercise_list_id', null).ilike('name', name.trim());
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error('Could not load last session.');
+  }
+
+  const sessions = ((data ?? []) as unknown as RawExercise[])
+    .filter(
+      (
+        exercise
+      ): exercise is RawExercise & {
+        workouts: NonNullable<RawExercise['workouts']>;
+      } => exercise.workouts !== null
+    )
+    .map(toSession)
+    .filter(
+      (session) =>
+        session.sets.length > 0 && (!beforeDate || session.date <= beforeDate)
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  return sessions[0] ?? null;
+}
+
 export async function getExerciseHistory(
   key: string
 ): Promise<ExerciseHistory | null> {
