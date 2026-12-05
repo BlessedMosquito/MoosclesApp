@@ -213,6 +213,7 @@ export default function AddWorkoutDataDuration() {
 
   function leave(fallback: string) {
     if (returnTo) router.replace(returnTo);
+    else if (mode === 'NEW') router.replace('/library?tab=workouts');
     else if (window.history.length > 1) router.back();
     else router.replace(fallback);
   }

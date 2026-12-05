@@ -1,6 +1,6 @@
 @layer components {
   .app-shell {
-    @apply h-dvh overflow-hidden bg-(--background);
+    @apply fixed inset-0 overflow-hidden bg-(--background);
   }
 
   .app-main {

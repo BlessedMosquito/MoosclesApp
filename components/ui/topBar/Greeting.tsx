@@ -2,9 +2,11 @@
 
 import { useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
+import Skeleton from '@/components/ui/feedback/Skeleton';
 
 type GreetingProps = {
   name: string | null;
+  isLoading?: boolean;
 };
 
 function subscribeNoop() {
@@ -19,7 +21,7 @@ function greetingForHour(hour: number | null) {
   return 'Good evening';
 }
 
-export default function Greeting({ name }: GreetingProps) {
+export default function Greeting({ name, isLoading = false }: GreetingProps) {
   const router = useRouter();
   const hour = useSyncExternalStore(
     subscribeNoop,
@@ -38,9 +40,17 @@ export default function Greeting({ name }: GreetingProps) {
     >
       <span className="greeting-text">
         <span className="greeting-hello">{greetingForHour(hour)}</span>
-        {trimmed && <span className="greeting-name">{trimmed}</span>}
+        {isLoading ? (
+          <Skeleton width={64} height={14} className="mt-1" />
+        ) : (
+          trimmed && <span className="greeting-name">{trimmed}</span>
+        )}
       </span>
-      <span className="greeting-avatar">{initial || '?'}</span>
+      {isLoading ? (
+        <Skeleton className="size-9 rounded-full sm:size-10" />
+      ) : (
+        <span className="greeting-avatar">{initial || '?'}</span>
+      )}
     </button>
   );
 }

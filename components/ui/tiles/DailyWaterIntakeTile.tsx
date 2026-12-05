@@ -8,6 +8,7 @@ import DeleteIcon from '@/components/icons/DeleteIcon';
 import Button from '@/components/ui/buttons/Button';
 import BottomDrawer from '@/components/ui/drawer/BottomDrawer';
 import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
+import Skeleton from '@/components/ui/feedback/Skeleton';
 import NumericInput from '@/components/ui/inputs/NumericInput';
 import { parseDateKey } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,7 @@ import Tile from './Tile';
 type DailyWaterIntakeTileProps = CommonTileProps & {
   goalMl?: number;
   onError?: (message: string) => void;
+  isLoading?: boolean;
 };
 
 const WAVE_PATH =
@@ -56,8 +58,10 @@ export default function DailyWaterIntakeTile({
   tileWidth,
   goalMl = DEFAULT_DAILY_WATER_GOAL_ML,
   onError,
+  isLoading = false,
 }: DailyWaterIntakeTileProps) {
   const [entries, setEntries] = useState<WaterIntakeEntry[]>([]);
+  const [hasLoadedEntries, setHasLoadedEntries] = useState(false);
   const [history, setHistory] = useState<WaterIntakeDay[]>([]);
   const [amountMl, setAmountMl] = useState(DEFAULT_AMOUNT_ML);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -82,6 +86,9 @@ export default function DailyWaterIntakeTile({
               : 'Could not load water intake.'
           );
         }
+      })
+      .finally(() => {
+        if (!cancelled) setHasLoadedEntries(true);
       });
 
     return () => {
@@ -200,14 +207,23 @@ export default function DailyWaterIntakeTile({
               <IconDropletFilled size={14} />
               Water
             </span>
-            <span className="water-tile-value">
-              {showPercent ? `${percent}%` : formatLiters(totalMl)}
-            </span>
-            <span className="water-tile-goal">
-              {showPercent
-                ? `${formatLiters(totalMl)} of ${formatLiters(goalMl)}`
-                : `of ${formatLiters(goalMl)}`}
-            </span>
+            {isLoading || !hasLoadedEntries ? (
+              <>
+                <Skeleton width={56} height={22} />
+                <Skeleton width={40} height={10} />
+              </>
+            ) : (
+              <>
+                <span className="water-tile-value">
+                  {showPercent ? `${percent}%` : formatLiters(totalMl)}
+                </span>
+                <span className="water-tile-goal">
+                  {showPercent
+                    ? `${formatLiters(totalMl)} of ${formatLiters(goalMl)}`
+                    : `of ${formatLiters(goalMl)}`}
+                </span>
+              </>
+            )}
           </button>
 
           <button

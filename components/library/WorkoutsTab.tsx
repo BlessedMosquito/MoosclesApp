@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { IconChevronRight } from '@tabler/icons-react';
 import ErrorPopUp from '@/components/ui/feedback/ErrorPopUp';
-import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
+import LibraryListSkeleton from './LibraryListSkeleton';
 import TextInput from '@/components/ui/inputs/TextInput';
 import { getFormatedDate, parseDateKey } from '@/lib/helpers';
 import { createClient } from '@/lib/supabase/client';
@@ -18,7 +18,7 @@ import { spring } from '@/lib/motion';
 
 type WorkoutFilter = 'all' | 'strength' | 'cardio' | 'open' | 'done';
 
-const FILTERS: { value: WorkoutFilter; label: string }[] = [
+export const FILTERS: { value: WorkoutFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'strength', label: 'Strength' },
   { value: 'cardio', label: 'Cardio' },
@@ -143,9 +143,7 @@ export default function WorkoutsTab() {
       </div>
 
       {!visible ? (
-        <div className="library-empty">
-          <LoadingCircle />
-        </div>
+        <LibraryListSkeleton />
       ) : visible.length === 0 ? (
         <div className="library-empty">
           <p className="muted-text">

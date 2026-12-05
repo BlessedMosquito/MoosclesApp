@@ -6,7 +6,7 @@ import { motion } from 'motion/react';
 import { IconChevronRight } from '@tabler/icons-react';
 import MuscleIcon from '@/components/muscles/MuscleIcon';
 import ErrorPopUp from '@/components/ui/feedback/ErrorPopUp';
-import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
+import LibraryListSkeleton from './LibraryListSkeleton';
 import TextInput from '@/components/ui/inputs/TextInput';
 import TrendBadge from '@/components/library/TrendBadge';
 import { formatWeight } from '@/lib/format';
@@ -62,9 +62,7 @@ export default function ExercisesTab() {
       />
 
       {!visible ? (
-        <div className="library-empty">
-          <LoadingCircle />
-        </div>
+        <LibraryListSkeleton />
       ) : visible.length === 0 ? (
         <div className="library-empty">
           <p className="muted-text">

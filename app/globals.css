@@ -155,13 +155,14 @@
 }
 
 html {
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   background-color: var(--bg);
   color-scheme: dark;
 }
 
 body {
-  min-height: 100dvh;
+  height: 100%;
   width: 100%;
   margin: 0;
   position: relative;
@@ -171,7 +172,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   text-rendering: optimizeLegibility;
   overscroll-behavior: none;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 body::before {
@@ -187,7 +188,6 @@ body::before {
 }
 
 body > div {
-  min-height: 100dvh;
   background: transparent;
 }
 

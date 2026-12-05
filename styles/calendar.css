@@ -63,10 +63,6 @@
     @apply border-accent bg-accent text-black hover:border-accent;
   }
 
-  .calendar-loading-spinner {
-    @apply absolute inset-0 z-[1] flex items-center justify-center;
-  }
-
   .calendar-days {
     @apply grid grid-cols-7 gap-1 transition-opacity duration-150 sm:gap-2;
   }

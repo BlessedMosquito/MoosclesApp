@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { ReactNode, Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 
@@ -8,6 +8,12 @@ import LogoutIcon from '@/components/icons/LogoutIcon';
 import SaveIcon from '@/components/icons/SaveIcon';
 import Button from '@/components/ui/buttons/Button';
 import ErrorPopUp from '@/components/ui/feedback/ErrorPopUp';
+import Skeleton from '@/components/ui/feedback/Skeleton';
+import {
+  isProfileTab,
+  PROFILE_TABS,
+  type ProfileTab,
+} from '@/components/profile/profileTabs';
 import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
 import DistanceInput from '@/components/ui/inputs/DistanceInput';
 import NumericInput from '@/components/ui/inputs/NumericInput';
@@ -27,8 +33,6 @@ import {
 import { PROFILE_PROMPT_DISMISSED_KEY } from '@/app/constants/storageConstants';
 import { fade } from '@/lib/motion';
 
-type ProfileTab = 'account' | 'body' | 'goals';
-
 type ProfileForm = {
   firstName: string;
   age: string;
@@ -37,16 +41,6 @@ type ProfileForm = {
   weeklyDistance: { km: number; m: number };
   dailyWaterGoal: number;
 };
-
-const PROFILE_TABS: { value: ProfileTab; label: string }[] = [
-  { value: 'account', label: 'Account' },
-  { value: 'body', label: 'Body' },
-  { value: 'goals', label: 'Goals' },
-];
-
-function isProfileTab(value: string | null): value is ProfileTab {
-  return PROFILE_TABS.some((tab) => tab.value === value);
-}
 
 function parseOptionalNumber(value: string) {
   const trimmed = value.trim();
@@ -78,7 +72,8 @@ function ProfileContent() {
   const [activeTab, setActiveTab] = useState<ProfileTab>(
     isProfileTab(initialTab) ? initialTab : 'account'
   );
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState('');
@@ -87,9 +82,11 @@ function ProfileContent() {
 
   const isDirty = !isSameForm(form, savedForm);
 
-  async function loadData() {
-    setIsLoading(true);
+  function withSkeleton(control: ReactNode) {
+    return isLoadingData ? <Skeleton>{control}</Skeleton> : control;
+  }
 
+  async function loadData() {
     try {
       const {
         data: { user },
@@ -122,7 +119,7 @@ function ProfileContent() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load data.');
     } finally {
-      setIsLoading(false);
+      setIsLoadingData(false);
     }
   }
 
@@ -231,7 +228,11 @@ function ProfileContent() {
       <div className="page-content page-content-narrow">
         <header className="profile-header">
           <h1 className="page-title">Profile</h1>
-          {email && <p className="profile-subtitle">{email}</p>}
+          {isLoadingData ? (
+            <Skeleton width={180} height={14} className="mt-1" />
+          ) : (
+            email && <p className="profile-subtitle">{email}</p>
+          )}
         </header>
 
         <Tabs tabs={PROFILE_TABS} value={activeTab} onChange={setActiveTab} />
@@ -250,21 +251,25 @@ function ProfileContent() {
               <>
                 <div className="field">
                   <span className="field-label">Name</span>
-                  <TextInput
-                    value={form.firstName}
-                    onChange={(value) => updateForm('firstName', value)}
-                    placeholder="Your name"
-                  />
+                  {withSkeleton(
+                    <TextInput
+                      value={form.firstName}
+                      onChange={(value) => updateForm('firstName', value)}
+                      placeholder="Your name"
+                    />
+                  )}
                 </div>
 
                 <div className="field">
                   <span className="field-label">Email</span>
-                  <TextInput
-                    value={email}
-                    onChange={() => {}}
-                    disabled
-                    readOnly
-                  />
+                  {withSkeleton(
+                    <TextInput
+                      value={email}
+                      onChange={() => {}}
+                      disabled
+                      readOnly
+                    />
+                  )}
                   <span className="field-hint">
                     Email can&apos;t be changed.
                   </span>
@@ -281,28 +286,32 @@ function ProfileContent() {
               <>
                 <div className="field">
                   <span className="field-label">Age</span>
-                  <NumericInput
-                    label="Years"
-                    value={form.age}
-                    min={0}
-                    max={120}
-                    placeholder="—"
-                    onChange={(value) => updateForm('age', String(value))}
-                  />
+                  {withSkeleton(
+                    <NumericInput
+                      label="Years"
+                      value={form.age}
+                      min={0}
+                      max={120}
+                      placeholder="—"
+                      onChange={(value) => updateForm('age', String(value))}
+                    />
+                  )}
                 </div>
 
                 <div className="field">
                   <span className="field-label">Weight</span>
-                  <NumericInput
-                    label="Kilograms"
-                    value={form.weight}
-                    min={0}
-                    max={400}
-                    step={0.5}
-                    decimal
-                    placeholder="—"
-                    onChange={(value) => updateForm('weight', String(value))}
-                  />
+                  {withSkeleton(
+                    <NumericInput
+                      label="Kilograms"
+                      value={form.weight}
+                      min={0}
+                      max={400}
+                      step={0.5}
+                      decimal
+                      placeholder="—"
+                      onChange={(value) => updateForm('weight', String(value))}
+                    />
+                  )}
                   <span className="field-hint">
                     Used to estimate burned calories in the future.
                   </span>
@@ -312,36 +321,42 @@ function ProfileContent() {
               <>
                 <div className="field">
                   <span className="field-label">Weekly workout time</span>
-                  <TimeInput
-                    hours={form.weeklyDuration.hours}
-                    minutes={form.weeklyDuration.minutes}
-                    onChange={(value) => updateForm('weeklyDuration', value)}
-                    disabled={false}
-                  />
+                  {withSkeleton(
+                    <TimeInput
+                      hours={form.weeklyDuration.hours}
+                      minutes={form.weeklyDuration.minutes}
+                      onChange={(value) => updateForm('weeklyDuration', value)}
+                      disabled={false}
+                    />
+                  )}
                 </div>
 
                 <div className="field">
                   <span className="field-label">Weekly distance</span>
-                  <DistanceInput
-                    value={form.weeklyDistance}
-                    onChange={(value) => updateForm('weeklyDistance', value)}
-                    disabled={false}
-                  />
+                  {withSkeleton(
+                    <DistanceInput
+                      value={form.weeklyDistance}
+                      onChange={(value) => updateForm('weeklyDistance', value)}
+                      disabled={false}
+                    />
+                  )}
                 </div>
 
                 <div className="field">
                   <span className="field-label">Daily water</span>
-                  <NumericInput
-                    label="Milliliters"
-                    value={form.dailyWaterGoal}
-                    min={0}
-                    max={10000}
-                    step={250}
-                    placeholder="2000"
-                    onChange={(value) =>
-                      updateForm('dailyWaterGoal', Number(value))
-                    }
-                  />
+                  {withSkeleton(
+                    <NumericInput
+                      label="Milliliters"
+                      value={form.dailyWaterGoal}
+                      min={0}
+                      max={10000}
+                      step={250}
+                      placeholder="2000"
+                      onChange={(value) =>
+                        updateForm('dailyWaterGoal', Number(value))
+                      }
+                    />
+                  )}
                 </div>
               </>
             )}

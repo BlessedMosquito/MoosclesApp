@@ -23,6 +23,7 @@ import {
 } from '@/components/charts/chart-center-typography';
 import { useRingStable } from '@/components/charts/ring-context';
 import { cn } from '@/lib/utils';
+import Skeleton from '../feedback/Skeleton';
 import Tile from './Tile';
 
 type MetricItem = {
@@ -45,6 +46,7 @@ type MetricsTileProps = {
   distanceUnit?: string;
   durationUnit?: string;
   title?: string;
+  isLoading?: boolean;
 };
 
 const statFormat: ChartStatFlowFormat = {
@@ -169,6 +171,7 @@ export default function MetricsTile({
   distanceUnit = 'km',
   durationUnit = 'h',
   title = 'Monthly progress',
+  isLoading = false,
 }: MetricsTileProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -203,32 +206,40 @@ export default function MetricsTile({
   return (
     <Tile width={tileWidth} height={tileHeight}>
       <div className="metrics-content">
-        <RingChart
-          data={data}
-          size={ringSize}
-          ringGap={8}
-          strokeWidth={18}
-          hoveredIndex={activeIndex}
-        >
-          {data.map((item, index) => {
-            const isActive = index === activeIndex;
+        {isLoading ? (
+          <Skeleton
+            width={ringSize}
+            height={ringSize}
+            className="skeleton-ring rounded-full"
+          />
+        ) : (
+          <RingChart
+            data={data}
+            size={ringSize}
+            ringGap={8}
+            strokeWidth={18}
+            hoveredIndex={activeIndex}
+          >
+            {data.map((item, index) => {
+              const isActive = index === activeIndex;
 
-            return (
-              <Ring
-                key={item.label}
-                index={index}
-                color={
-                  isActive
-                    ? item.color
-                    : withAlpha(item.color, INACTIVE_RING_ALPHA)
-                }
-                showGlow={isActive}
-                fadeOpacity={1}
-              />
-            );
-          })}
-          <MetricsCenter activeIndex={activeIndex} items={data} />
-        </RingChart>
+              return (
+                <Ring
+                  key={item.label}
+                  index={index}
+                  color={
+                    isActive
+                      ? item.color
+                      : withAlpha(item.color, INACTIVE_RING_ALPHA)
+                  }
+                  showGlow={isActive}
+                  fadeOpacity={1}
+                />
+              );
+            })}
+            <MetricsCenter activeIndex={activeIndex} items={data} />
+          </RingChart>
+        )}
 
         <div className="metrics-side">
           <div className="metrics-heading">
@@ -237,9 +248,21 @@ export default function MetricsTile({
               {monthFormat.format(new Date())}
             </span>
           </div>
-          <Legend items={data} hoveredIndex={activeIndex}>
-            <SelectableLegendRow items={data} onSelect={handleSelect} />
-          </Legend>
+          {isLoading ? (
+            data.map((item) => (
+              <div key={item.label} className="metrics-legend-item">
+                <div className="metrics-legend-row">
+                  <Skeleton width={8} height={8} className="rounded-full" />
+                  <Skeleton width={72} height={12} />
+                </div>
+                <Skeleton width="100%" height={6} className="rounded-full" />
+              </div>
+            ))
+          ) : (
+            <Legend items={data} hoveredIndex={activeIndex}>
+              <SelectableLegendRow items={data} onSelect={handleSelect} />
+            </Legend>
+          )}
         </div>
       </div>
     </Tile>

@@ -7,6 +7,7 @@ import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import Button from '@/components/ui/buttons/Button';
 import ErrorPopUp from '@/components/ui/feedback/ErrorPopUp';
 import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
+import LibraryListSkeleton from './LibraryListSkeleton';
 import QuestionPopUp from '@/components/ui/popups/QuestionPopUp';
 import { cn } from '@/lib/utils';
 import { getWorkoutTypeIcon } from '@/lib/workoutTypeIcon';
@@ -85,9 +86,7 @@ export default function TemplatesTab() {
       </Button>
 
       {!templates ? (
-        <div className="library-empty">
-          <LoadingCircle />
-        </div>
+        <LibraryListSkeleton />
       ) : templates.length === 0 ? (
         <div className="library-empty">
           <p className="muted-text">

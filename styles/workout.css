@@ -131,8 +131,127 @@
     @apply mt-4 flex flex-col gap-4;
   }
 
-  .exercise-list-loading {
-    @apply flex min-h-[120px] items-center justify-center;
+  .list-group {
+    @apply flex flex-col overflow-hidden rounded-[18px] border border-white/10 bg-surface;
+  }
+
+  .list-section {
+    @apply flex flex-col gap-2;
+  }
+
+  .list-section-header {
+    @apply flex items-center justify-between gap-2 px-4 text-caption font-semibold tracking-[0.04em] text-content-muted uppercase;
+  }
+
+  .list-row {
+    @apply relative flex min-h-13 w-full items-center gap-3 py-3 pr-3 pl-4 text-left text-content;
+  }
+
+  .list-row + .list-row::before {
+    @apply absolute top-0 right-0 left-4 h-px bg-white/[0.07] content-[''];
+  }
+
+  .list-row-button {
+    @apply cursor-pointer border-none bg-transparent transition-colors duration-75 select-none active:bg-white/[0.06];
+  }
+
+  .list-row-title {
+    @apply min-w-0 flex-1 truncate text-body font-medium first-letter:uppercase;
+  }
+
+  .list-row-label {
+    @apply w-12 shrink-0 text-body-sm text-content-muted tabular-nums;
+  }
+
+  .list-row-value {
+    @apply min-w-0 flex-1 text-body font-medium tabular-nums;
+  }
+
+  .list-row-stack {
+    @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  }
+
+  .list-row-subtitle {
+    @apply text-body-sm text-content-muted tabular-nums;
+  }
+
+  .list-row-detail {
+    @apply shrink-0 text-body-sm text-content-muted tabular-nums;
+  }
+
+  .list-row-chevron {
+    @apply -ml-1 flex shrink-0 text-content-muted/60;
+  }
+
+  .list-row-muted {
+    @apply text-body-sm text-content-muted;
+  }
+
+  .list-row-accent {
+    @apply gap-2 text-body font-medium text-accent;
+  }
+
+  .list-row-danger {
+    @apply justify-center text-body font-medium text-danger;
+  }
+
+  .swipe-row {
+    @apply relative overflow-hidden;
+  }
+
+  .swipe-row + .swipe-row::before {
+    @apply absolute top-0 right-0 left-4 z-10 h-px bg-white/[0.07] content-[''];
+  }
+
+  .swipe-row-content {
+    @apply z-[1] touch-pan-y bg-surface select-none;
+  }
+
+  .swipe-row-pressable {
+    @apply cursor-pointer;
+  }
+
+  .swipe-row-pressable:active {
+    background-image: linear-gradient(
+      rgb(255 255 255 / 0.06),
+      rgb(255 255 255 / 0.06)
+    );
+  }
+
+  .swipe-row-action {
+    @apply absolute inset-y-0 right-0 flex w-18 cursor-pointer items-center justify-center border-none bg-transparent text-danger;
+  }
+
+  .exercise-views {
+    @apply relative w-full overflow-x-clip;
+  }
+
+  .exercise-rows-empty {
+    @apply mt-4 mb-0 text-body-sm text-content-muted;
+  }
+
+  .exercise-detail {
+    @apply mt-6 flex flex-col gap-6;
+  }
+
+  .exercise-last-sets {
+    @apply flex-wrap gap-x-2 gap-y-1 text-body-sm font-medium tabular-nums;
+  }
+
+  .exercise-last-dot {
+    @apply text-content-muted/60;
+  }
+
+  .exercise-add {
+    @apply flex flex-col gap-4;
+  }
+
+  .exercise-add-inputs {
+    @apply grid grid-cols-2 gap-3;
+  }
+
+  .exercise-set-delete {
+    @apply -my-1 -mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-content-muted/70 transition-colors hover:text-danger active:text-danger;
   }
 
   .exercise-filters {
@@ -156,7 +275,7 @@
   }
 
   .workout-preview-icon {
-    @apply flex size-12 shrink-0 items-center justify-center rounded-2xl border border-accent-border bg-accent-surface text-accent;
+    @apply flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-tile text-accent;
   }
 
   .workout-preview-heading {
@@ -175,27 +294,15 @@
     @apply flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-tile text-content-muted transition-colors hover:text-content;
   }
 
-  .workout-preview-status {
-    @apply -mt-1 w-fit rounded-full border border-white/15 px-2.5 py-1 text-caption font-semibold text-content-muted;
-  }
-
-  .workout-preview-status-done {
-    @apply border-accent-border bg-accent-surface text-accent;
-  }
-
   .workout-preview-error {
     @apply rounded-xl border border-danger-border bg-danger/15 p-2.5 text-body-sm text-danger-light;
   }
 
   .workout-preview-content {
-    @apply flex flex-col gap-2;
+    @apply flex flex-col gap-4;
 
-    & .accordion {
-      @apply border-white/10 bg-tile;
-    }
-
-    & .accordion-open {
-      @apply border-accent-border;
+    & .list-group {
+      @apply bg-tile;
     }
   }
 
@@ -204,159 +311,11 @@
   }
 
   .workout-preview-done {
-    @apply col-span-2 flex items-center justify-center gap-2 rounded-2xl border border-accent-border bg-accent-surface p-3 text-body-sm font-semibold text-accent;
-  }
-
-  .preview-section-title {
-    @apply m-0 text-caption font-semibold tracking-wide text-content-muted uppercase;
-  }
-
-  .preview-empty {
-    @apply m-0 rounded-2xl border border-dashed border-white/15 p-4 text-center text-body-sm text-content-muted;
-  }
-
-  .preview-metrics {
-    @apply flex flex-col gap-2.5;
-  }
-
-  .preview-metric-grid {
-    @apply grid grid-cols-[repeat(var(--grid-columns),minmax(0,1fr))] gap-2;
-  }
-
-  .metric-card {
-    @apply flex min-w-0 flex-col gap-1 rounded-2xl border border-white/10 bg-tile p-3;
-  }
-
-  .metric-card-icon {
-    @apply mb-1 flex size-7 items-center justify-center rounded-lg bg-accent-surface text-accent;
-  }
-
-  .metric-card-value {
-    @apply truncate text-body font-bold text-content tabular-nums sm:text-h2;
-  }
-
-  .metric-card-label {
-    @apply text-caption text-content-muted;
-  }
-
-  .wellbeing-card {
-    @apply flex flex-col gap-2.5 rounded-2xl border border-white/10 bg-tile p-3;
-  }
-
-  .wellbeing-header {
-    @apply flex items-center justify-between gap-2;
-  }
-
-  .wellbeing-label {
-    @apply text-body-sm font-semibold text-content;
-  }
-
-  .wellbeing-value {
-    @apply flex items-center gap-2 text-body-sm font-bold text-content tabular-nums;
+    @apply col-span-2 m-0 flex items-center justify-center gap-1.5 py-2 text-body-sm font-medium text-accent;
   }
 
   .wellbeing-face {
     @apply flex size-6 items-center justify-center [&_svg]:size-5;
-  }
-
-  .metric-card .wellbeing-track {
-    @apply mt-1.5;
-  }
-
-  .wellbeing-track {
-    @apply h-1.5 w-full overflow-hidden rounded-full bg-white/10;
-  }
-
-  .wellbeing-fill {
-    @apply block h-full rounded-full bg-accent;
-  }
-
-  .accordion {
-    @apply rounded-[18px] border border-line bg-surface text-body text-content transition-colors;
-  }
-
-  .accordion-open {
-    @apply border-accent-border;
-  }
-
-  .accordion-toggle {
-    @apply flex w-full cursor-pointer items-center gap-3 border-none bg-transparent p-3.5 text-left text-content;
-  }
-
-  .accordion-index {
-    @apply flex size-10 shrink-0 items-center justify-center rounded-full bg-tile text-body-sm font-bold text-accent transition-colors tabular-nums;
-  }
-
-  .accordion-open .accordion-index {
-    @apply bg-accent text-app;
-  }
-
-  .accordion-title {
-    @apply flex min-w-0 flex-1 flex-col gap-0.5;
-  }
-
-  .accordion-name {
-    @apply truncate text-body font-semibold first-letter:uppercase;
-  }
-
-  .accordion-meta {
-    @apply text-caption text-content-muted tabular-nums;
-  }
-
-  .accordion-chevron {
-    @apply flex shrink-0 text-content-muted;
-  }
-
-  .accordion-content {
-    @apply flex flex-col gap-4 px-3.5 pb-3.5;
-  }
-
-  .accordion-empty {
-    @apply m-0 py-2 text-center text-body-sm text-content-muted;
-  }
-
-  .accordion-actions {
-    @apply flex flex-col items-stretch gap-1;
-  }
-
-  .accordion-delete {
-    @apply cursor-pointer border-none bg-transparent py-2 text-body-sm font-semibold text-danger;
-  }
-
-  .set-table {
-    @apply flex flex-col overflow-hidden rounded-xl border border-line;
-  }
-
-  .set-row {
-    @apply grid grid-cols-[2.5rem_1fr_1fr_2rem] items-center gap-2 border-t border-line px-3 py-2.5 text-body-sm first:border-t-0 tabular-nums;
-  }
-
-  .set-row-head {
-    @apply bg-tile py-2 text-caption font-semibold tracking-[0.04em] text-content-muted uppercase;
-  }
-
-  .set-number {
-    @apply font-semibold text-content-muted;
-  }
-
-  .set-delete {
-    @apply size-8 rounded-full text-content-muted transition-colors hover:text-danger;
-  }
-
-  .set-form-hint {
-    @apply -mt-3 text-body-sm font-medium text-danger-light;
-  }
-
-  .set-form {
-    @apply flex w-full flex-col gap-5 pt-2;
-
-    & .numeric-field {
-      @apply mx-auto w-3/4 items-stretch gap-2;
-    }
-
-    & .numeric-label {
-      @apply text-body-sm font-semibold;
-    }
   }
 
   .exp-overlay {
@@ -451,31 +410,19 @@
     @apply text-amber-300;
   }
 
+  .template-edit {
+    @apply flex flex-col gap-4;
+
+    & .workout-data-header {
+      @apply mb-2;
+    }
+  }
+
   .template-form {
     @apply mt-6 flex flex-col gap-6;
   }
 
   .template-subgroups {
     @apply -mx-1 flex gap-2 overflow-x-auto px-1 pb-1;
-  }
-
-  .template-hint {
-    @apply mt-4 mb-0 text-body-sm text-content-muted;
-  }
-
-  .template-exercises {
-    @apply m-0 mt-4 flex list-none flex-col gap-2 p-0;
-  }
-
-  .template-exercise {
-    @apply flex items-center gap-3 rounded-[18px] border border-line bg-surface py-2.5 pr-2 pl-3;
-  }
-
-  .template-exercise-name {
-    @apply min-w-0 flex-1 truncate text-body font-semibold first-letter:uppercase;
-  }
-
-  .template-actions {
-    @apply mt-8 flex flex-col items-stretch gap-1;
   }
 }
