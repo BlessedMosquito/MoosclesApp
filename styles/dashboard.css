@@ -7,10 +7,6 @@
     @apply m-0 flex items-center text-white;
   }
 
-  .dashboard-loading {
-    @apply flex min-h-[300px] w-full items-center justify-center;
-  }
-
   .dashboard-grid-mobile {
     @apply mx-auto flex w-full flex-wrap justify-center gap-3;
   }

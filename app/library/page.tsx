@@ -8,24 +8,12 @@ import TemplatesTab from '@/components/library/TemplatesTab';
 import WorkoutsTab from '@/components/library/WorkoutsTab';
 import Tabs from '@/components/ui/tabs/Tabs';
 import { fade } from '@/lib/motion';
-
-type LibraryTab = 'workouts' | 'exercises' | 'templates';
-
-const LIBRARY_TABS: { value: LibraryTab; label: string }[] = [
-  { value: 'workouts', label: 'Workouts' },
-  { value: 'exercises', label: 'Exercises' },
-  { value: 'templates', label: 'Templates' },
-];
-
-const SUBTITLES: Record<LibraryTab, string> = {
-  workouts: 'Every workout you have logged.',
-  exercises: 'Track how your lifts progress over time.',
-  templates: 'Ready-made strength workouts.',
-};
-
-function isLibraryTab(value: string | null): value is LibraryTab {
-  return LIBRARY_TABS.some((tab) => tab.value === value);
-}
+import {
+  isLibraryTab,
+  LIBRARY_SUBTITLES,
+  LIBRARY_TABS,
+  type LibraryTab,
+} from '@/components/library/libraryTabs';
 
 function LibraryContent() {
   const router = useRouter();
@@ -43,7 +31,7 @@ function LibraryContent() {
       <div className="page-content page-content-narrow">
         <header className="library-header">
           <h1 className="page-title">Library</h1>
-          <p className="library-subtitle">{SUBTITLES[activeTab]}</p>
+          <p className="library-subtitle">{LIBRARY_SUBTITLES[activeTab]}</p>
         </header>
 
         <Tabs tabs={LIBRARY_TABS} value={activeTab} onChange={changeTab} />

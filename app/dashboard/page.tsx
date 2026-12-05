@@ -1,11 +1,9 @@
 'use client';
 
-import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
-import LevelGaugeTile from '@/components/ui/tiles/LevelGaugeTile';
 import WeeklyWorkoutTile from '@/components/ui/tiles/WeeklyWorkoutTile';
+import DashboardContent from '@/components/dashboard/DashboardContent';
 import ErrorPopUp from '@/components/ui/feedback/ErrorPopUp';
 import { createClient } from '@/lib/supabase/client';
-import { useResponsive } from '@/lib/useResponsive';
 import {
   emptyUserData,
   getMissingProfileItems,
@@ -19,26 +17,11 @@ import {
 } from '@/services/workouts';
 import { getMonthlyDataSummary } from '@/services/workoutMetrics';
 import { useEffect, useState } from 'react';
-import TopBar from '@/components/ui/topBar/TopBar';
-import AddIcon from '@/components/icons/AddIcon';
-import LogoV2 from '@/components/brand/LogoV2';
-import Greeting from '@/components/ui/topBar/Greeting';
-import { useRouter } from 'next/navigation';
-import MetricsTile from '@/components/ui/tiles/MetricsTile';
-import WorkoutActivityTile from '@/components/ui/tiles/WorkoutActivityTile';
-import DailyWaterIntakeTile from '@/components/ui/tiles/DailyWaterIntakeTile';
 import ProfileSetupPrompt from '@/components/ui/popups/ProfileSetupPrompt';
-import ExpandableButton, {
-  ExpandableButtonOption,
-} from '@/components/ui/buttons/ExpandableButton';
-import { IconBarbell, IconTemplate } from '@tabler/icons-react';
 import { PROFILE_PROMPT_DISMISSED_KEY } from '@/app/constants/storageConstants';
 
 export default function DashboardPage() {
   const supabase = createClient();
-  const { isMobile, width } = useResponsive();
-
-  const router = useRouter();
   const [userData, setUserData] = useState<ReturnGetUserData>(emptyUserData);
   const [workoutDays, setWorkoutDays] = useState<Record<string, boolean>>({});
   const [monthWorkouts, setMonthWorkouts] = useState<
@@ -53,17 +36,6 @@ export default function DashboardPage() {
   const [missingProfileItems, setMissingProfileItems] = useState<string[]>([]);
   const [showProfilePrompt, setShowProfilePrompt] = useState(false);
   const [firstName, setFirstName] = useState<string | null>(null);
-
-  const gridGap = isMobile ? 12 : 24;
-  const paddingX = isMobile ? 18 : 24;
-  const availableWidth = Math.max(0, width - paddingX * 2);
-  const tileWidth = isMobile
-    ? Math.round(availableWidth * 0.48)
-    : Math.min(290, Math.floor((availableWidth - gridGap * 2) / 3));
-  const tileHeight = isMobile ? 180 : 250;
-  const halfTileHeight = (tileHeight - gridGap) / 2;
-  const contentMaxWidth =
-    tileWidth * (isMobile ? 2 : 3) + gridGap * (isMobile ? 1 : 2);
 
   async function loadUserData() {
     try {
@@ -125,45 +97,17 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const createOptions: ExpandableButtonOption[] = [
-    {
-      label: 'Workout',
-      icon: <IconBarbell size={22} stroke={1.75} />,
-      onClick: () => router.push('/workout/create'),
-    },
-    {
-      label: 'Template',
-      icon: <IconTemplate size={22} stroke={1.75} />,
-      onClick: () => router.push('/templates/new'),
-    },
-  ];
-
-  const today = new Date();
-  const weeksInMonth =
-    new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() / 7;
-
-  const metricsProps = {
-    tileHeight,
-    chartSize: isMobile ? Math.round(tileWidth * 0.78) : tileWidth,
-    distance: monthlyDistanceKm,
-    distanceMax: (userData.weekly_distance_goal_meters / 1000) * weeksInMonth,
-    duration: monthlyDurationHours,
-    durationMax: (userData.weekly_duration_goal_minutes / 60) * weeksInMonth,
-  };
-
   return (
-    <main className="dashboard">
-      <TopBar
-        variant="brand"
-        width={contentMaxWidth}
-        left={
-          <h1 className="dashboard-title">
-            <LogoV2 height={isMobile ? 34 : 44} />
-          </h1>
-        }
-        right={<Greeting name={firstName} />}
-      />
-
+    <DashboardContent
+      isLoading={isLoadingUserData}
+      firstName={firstName}
+      userData={userData}
+      monthWorkouts={monthWorkouts}
+      workoutCount={workoutCount}
+      monthlyDistanceKm={monthlyDistanceKm}
+      monthlyDurationHours={monthlyDurationHours}
+      onError={setError}
+    >
       {error && <ErrorPopUp onClose={() => setError(null)}>{error}</ErrorPopUp>}
 
       <ProfileSetupPrompt
@@ -174,85 +118,6 @@ export default function DashboardPage() {
           setShowProfilePrompt(false);
         }}
       />
-
-      {isLoadingUserData ? (
-        <div
-          className="dashboard-loading"
-          style={{ maxWidth: contentMaxWidth }}
-        >
-          <LoadingCircle />
-        </div>
-      ) : isMobile ? (
-        <div
-          className="dashboard-grid-mobile"
-          style={{ maxWidth: contentMaxWidth }}
-        >
-          <LevelGaugeTile
-            experience={userData.experience}
-            tileWidth={tileWidth}
-            tileHeight={tileHeight}
-          />
-          <div className="dashboard-column" style={{ width: tileWidth }}>
-            <ExpandableButton
-              label="Create"
-              icon={<AddIcon />}
-              height={halfTileHeight}
-              options={createOptions}
-            />
-            <DailyWaterIntakeTile
-              tileWidth={tileWidth}
-              tileHeight={halfTileHeight}
-              goalMl={userData.daily_water_goal_ml}
-              onError={setError}
-            />
-          </div>
-          <MetricsTile tileWidth={contentMaxWidth} {...metricsProps} />
-          <div className="w-full">
-            <WorkoutActivityTile
-              tileWidth={contentMaxWidth}
-              tileHeight={tileHeight}
-              workouts={monthWorkouts}
-              weeklyWorkouts={workoutCount}
-            />
-          </div>
-        </div>
-      ) : (
-        <div className="dashboard-grid" style={{ maxWidth: contentMaxWidth }}>
-          <LevelGaugeTile
-            experience={userData.experience}
-            tileWidth={tileWidth}
-            tileHeight={tileHeight}
-          />
-          <div className="col-span-2">
-            <MetricsTile
-              tileWidth={tileWidth * 2 + gridGap}
-              {...metricsProps}
-            />
-          </div>
-          <div className="dashboard-column">
-            <ExpandableButton
-              label="Create"
-              icon={<AddIcon />}
-              height={halfTileHeight}
-              options={createOptions}
-            />
-            <DailyWaterIntakeTile
-              tileWidth={tileWidth}
-              tileHeight={halfTileHeight}
-              goalMl={userData.daily_water_goal_ml}
-              onError={setError}
-            />
-          </div>
-          <div className="col-span-2">
-            <WorkoutActivityTile
-              tileWidth={tileWidth * 2 + gridGap}
-              tileHeight={tileHeight}
-              workouts={monthWorkouts}
-              weeklyWorkouts={workoutCount}
-            />
-          </div>
-        </div>
-      )}
-    </main>
+    </DashboardContent>
   );
 }

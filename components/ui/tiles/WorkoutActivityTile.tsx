@@ -12,6 +12,7 @@ import {
   type HeatmapColumn,
 } from '@/components/charts/heatmap';
 import { colors } from '@/theme/colors';
+import Skeleton from '../feedback/Skeleton';
 import Tile from './Tile';
 import { getFormatedDate, parseDateKey, toDateKey } from '@/lib/helpers';
 
@@ -39,6 +40,7 @@ type WorkoutActivityTileProps = {
   tileHeight: number;
   workouts: { workout_date: string; name: string }[];
   weeklyWorkouts: number;
+  isLoading?: boolean;
 };
 
 type MonthGrid = {
@@ -131,6 +133,7 @@ export default function WorkoutActivityTile({
   tileHeight,
   workouts,
   weeklyWorkouts,
+  isLoading = false,
 }: WorkoutActivityTileProps) {
   const { columns, start, end, namesByDate } = useMemo(
     () => buildMonthGrid(workouts),
@@ -186,40 +189,56 @@ export default function WorkoutActivityTile({
 
             <div className="activity-stats">
               <div className="activity-stat">
-                <span className="activity-count activity-count-accent">
-                  {weeklyWorkouts}
-                </span>
+                {isLoading ? (
+                  <Skeleton width={28} height={24} />
+                ) : (
+                  <span className="activity-count activity-count-accent">
+                    {weeklyWorkouts}
+                  </span>
+                )}
                 <span className="activity-label">this week</span>
               </div>
               <div className="activity-stat">
-                <span className="activity-count">{monthlyWorkouts}</span>
+                {isLoading ? (
+                  <Skeleton width={28} height={24} />
+                ) : (
+                  <span className="activity-count">{monthlyWorkouts}</span>
+                )}
                 <span className="activity-label">this month</span>
               </div>
             </div>
           </div>
 
-          <div style={{ width: chartWidth, height: chartHeight }}>
-            <HeatmapInteractionProvider>
-              <HeatmapInteractionBoundary>
-                <HeatmapChart
-                  data={columns}
-                  gap={CELL_GAP}
-                  layout="fill"
-                  levelColors={LEVEL_COLORS}
-                  margin={CHART_MARGIN}
-                >
-                  <HeatmapCells
-                    cornerRadius={4}
-                    displayRange={{ start, end }}
-                    inactiveOpacity={0.7}
-                    inactiveScale={0.92}
-                  />
-                  <HeatmapCalendarLabels />
-                  <HeatmapTooltip formatLabel={formatLabel} />
-                </HeatmapChart>
-              </HeatmapInteractionBoundary>
-            </HeatmapInteractionProvider>
-          </div>
+          {isLoading ? (
+            <Skeleton
+              width={chartWidth}
+              height={chartHeight}
+              className="rounded-xl"
+            />
+          ) : (
+            <div style={{ width: chartWidth, height: chartHeight }}>
+              <HeatmapInteractionProvider>
+                <HeatmapInteractionBoundary>
+                  <HeatmapChart
+                    data={columns}
+                    gap={CELL_GAP}
+                    layout="fill"
+                    levelColors={LEVEL_COLORS}
+                    margin={CHART_MARGIN}
+                  >
+                    <HeatmapCells
+                      cornerRadius={4}
+                      displayRange={{ start, end }}
+                      inactiveOpacity={0.7}
+                      inactiveScale={0.92}
+                    />
+                    <HeatmapCalendarLabels />
+                    <HeatmapTooltip formatLabel={formatLabel} />
+                  </HeatmapChart>
+                </HeatmapInteractionBoundary>
+              </HeatmapInteractionProvider>
+            </div>
+          )}
         </div>
       </Tile>
     </div>

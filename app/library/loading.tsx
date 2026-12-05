@@ -1,9 +1,5 @@
-import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
+import TabSkeleton from '@/components/skeletons/TabSkeleton';
 
 export default function Loading() {
-  return (
-    <main className="page-center">
-      <LoadingCircle />
-    </main>
-  );
+  return <TabSkeleton path="/library" />;
 }

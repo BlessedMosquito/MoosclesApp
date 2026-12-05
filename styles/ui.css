@@ -410,6 +410,39 @@
     @apply m-0 text-body-sm leading-normal text-on-danger;
   }
 
+  .skeleton {
+    @apply relative block shrink-0 overflow-hidden rounded-md bg-white/[0.07];
+  }
+
+  .shimmer {
+    @apply relative overflow-hidden;
+  }
+
+  .skeleton::after,
+  .shimmer::after {
+    @apply absolute inset-0 content-[''];
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.08),
+      transparent
+    );
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+
+  .skeleton-mask {
+    @apply rounded-[14px];
+  }
+
+  .skeleton-mask > * {
+    @apply invisible;
+  }
+
+  .skeleton-ring {
+    mask-image: radial-gradient(circle, transparent 58%, black 59%);
+  }
+
   .page-center {
     @apply flex min-h-dvh items-center justify-center bg-transparent;
   }
@@ -692,5 +725,21 @@
 
   .tab-indicator {
     @apply absolute inset-0 -z-10 rounded-[10px] bg-accent;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after,
+  .shimmer::after {
+    animation: none;
   }
 }

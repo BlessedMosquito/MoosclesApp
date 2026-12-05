@@ -54,6 +54,7 @@ export default function NumericInput({
   const holdTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const [direction, setDirection] = useState(1);
+  const [digitIds, setDigitIds] = useState<Record<number, number>>({});
   const [isFocused, setIsFocused] = useState(false);
 
   const cleanPattern = decimal ? /[^0-9.,]/g : /[^0-9]/g;
@@ -73,6 +74,19 @@ export default function NumericInput({
     if (nextNumber !== currentNumber) {
       setDirection(nextNumber > currentNumber ? 1 : -1);
     }
+    const prevChars = String(valueRef.current).split('');
+    const nextChars = String(next).split('');
+    setDigitIds((ids) => {
+      const updated = { ...ids };
+      for (let position = 1; position <= nextChars.length; position++) {
+        const prevChar = prevChars[prevChars.length - position];
+        const nextChar = nextChars[nextChars.length - position];
+        if (prevChar !== nextChar) {
+          updated[position] = (updated[position] ?? 0) + 1;
+        }
+      }
+      return updated;
+    });
     valueRef.current = next;
     onChange(next);
   }
@@ -208,7 +222,7 @@ export default function NumericInput({
                     custom={direction}
                   >
                     <motion.span
-                      key={char}
+                      key={`${char}-${digitIds[position] ?? 0}`}
                       custom={direction}
                       variants={digitVariants}
                       initial="enter"

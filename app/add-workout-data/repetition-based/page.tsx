@@ -6,6 +6,7 @@ import SaveIcon from '@/components/icons/SaveIcon';
 import { IconPlus } from '@tabler/icons-react';
 import ErrorPopUp from '@/components/ui/feedback/ErrorPopUp';
 import ExerciseAccordion from '@/components/ui/ExerciseAccordion';
+import ExerciseListSkeleton from '@/components/ui/ExerciseListSkeleton';
 import {
   deleteExercise,
   getExercisesByWorkout,
@@ -15,6 +16,8 @@ import {
   addSets,
   deleteSet,
   getSetsByExercise,
+  getSetsByExercises,
+  groupSetsByExercise,
   ReturnGetSetsData,
 } from '@/services/sets';
 import { deleteWorkout, getWorkoutById } from '@/services/workouts';
@@ -122,14 +125,22 @@ export default function AddWorkoutDataRepetitionBased() {
       setError(null);
       setIsLoading(true);
       try {
-        const exerciseData = await getExercisesByWorkout(workoutId);
-        setExercises(
-          (exerciseData as ReturnGetExercisesData[]).filter(
-            (exercise) => !hiddenKeys.current.has(`exercise-${exercise.id}`)
+        const exerciseData = (await getExercisesByWorkout(workoutId)).filter(
+          (exercise) => !hiddenKeys.current.has(`exercise-${exercise.id}`)
+        );
+        const exerciseIds = exerciseData.map((exercise) => String(exercise.id));
+        const setData = await getSetsByExercises(exerciseIds);
+
+        setExercises(exerciseData);
+        setExpandedExerciseId(null);
+        setSetsByExercise(
+          groupSetsByExercise(
+            exerciseIds,
+            setData.filter(
+              (setItem) => !hiddenKeys.current.has(`set-${setItem.id}`)
+            )
           )
         );
-        setExpandedExerciseId(null);
-        setSetsByExercise({});
         setSetDrafts({});
       } catch (loadError) {
         setError(
@@ -378,6 +389,7 @@ export default function AddWorkoutDataRepetitionBased() {
 
   function leave(fallback: string) {
     if (returnTo) router.replace(returnTo);
+    else if (mode === 'NEW') router.replace('/library?tab=workouts');
     else if (window.history.length > 1) router.back();
     else router.replace(fallback);
   }
@@ -444,9 +456,7 @@ export default function AddWorkoutDataRepetitionBased() {
 
         <section className="exercise-list">
           {isLoading ? (
-            <div className="exercise-list-loading">
-              <LoadingCircle />
-            </div>
+            <ExerciseListSkeleton />
           ) : (
             exercises.map((exercise, index) => {
               const exerciseId = String(exercise.id);

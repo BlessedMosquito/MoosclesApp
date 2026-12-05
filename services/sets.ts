@@ -54,6 +54,38 @@ export async function deleteSet(setId: number | string) {
   }
 }
 
+export async function getSetsByExercises(
+  exerciseIds: string[]
+): Promise<ReturnGetSetsData[]> {
+  if (exerciseIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from('sets')
+    .select('*')
+    .in('exercise_id', exerciseIds)
+    .order('set_order', { ascending: true });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? ([] as ReturnGetSetsData[]);
+}
+
+export function groupSetsByExercise(
+  exerciseIds: string[],
+  sets: ReturnGetSetsData[]
+): Record<string, ReturnGetSetsData[]> {
+  const grouped: Record<string, ReturnGetSetsData[]> = {};
+  for (const exerciseId of exerciseIds) {
+    grouped[exerciseId] = [];
+  }
+  for (const setItem of sets) {
+    grouped[String(setItem.exercise_id)]?.push(setItem);
+  }
+  return grouped;
+}
+
 export async function getSetsByExercise(
   exerciseId: string
 ): Promise<ReturnGetSetsData[]> {

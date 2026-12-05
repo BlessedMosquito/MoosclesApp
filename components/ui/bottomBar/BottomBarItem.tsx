@@ -1,7 +1,6 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { usePathname } from 'next/navigation';
 import { useLayoutEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -15,6 +14,7 @@ type BottomBarItemProps = {
   onClick: () => void;
   icon: React.ReactNode;
   activePath: string;
+  currentPath: string;
   label: string;
 };
 
@@ -30,14 +30,14 @@ export default function BottomBarItem({
   onClick,
   icon,
   activePath,
+  currentPath,
   label,
 }: BottomBarItemProps) {
-  const pathname = usePathname();
   const setActiveEl = useBottomBar();
   const ref = useRef<HTMLButtonElement>(null);
 
   const isActive =
-    pathname === activePath || pathname.startsWith(`${activePath}/`);
+    currentPath === activePath || currentPath.startsWith(`${activePath}/`);
 
   useLayoutEffect(() => {
     if (!isActive || !setActiveEl) return;

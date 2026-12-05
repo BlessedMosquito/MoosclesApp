@@ -1,6 +1,6 @@
 'use client';
 
-import { createElement, useState } from 'react';
+import { createElement, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Icon,
@@ -13,7 +13,12 @@ import {
 } from '@tabler/icons-react';
 import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
 import { cn } from '@/lib/utils';
-import { getSetsByExercise, ReturnGetSetsData } from '@/services/sets';
+import {
+  getSetsByExercise,
+  getSetsByExercises,
+  groupSetsByExercise,
+  ReturnGetSetsData,
+} from '@/services/sets';
 import { WorkoutTypeGroup } from '@/services/workoutTypes';
 import { ReturnGetExercisesData } from '@/services/exercises';
 import { ReturnGetMetricsData } from '@/services/workoutMetrics';
@@ -23,6 +28,8 @@ import { formatDuration, formatDistance, formatPace } from '@/lib/format';
 import { getFormatedDate, iconBasedOnRange, parseDateKey } from '@/lib/helpers';
 import { getWorkoutTypeIcon } from '@/lib/workoutTypeIcon';
 import ExerciseAccordion from './ExerciseAccordion';
+import ExerciseListSkeleton from './ExerciseListSkeleton';
+import Skeleton from './feedback/Skeleton';
 
 type SetDraft = {
   reps: string;
@@ -98,6 +105,34 @@ export default function WorkoutPreview({
 
   const isCompleted = Boolean(workout.completed_at);
 
+  useEffect(() => {
+    if (exercises.length === 0) return;
+
+    let cancelled = false;
+    const exerciseIds = exercises.map((exercise) => String(exercise.id));
+
+    getSetsByExercises(exerciseIds)
+      .then((setData) => {
+        if (cancelled) return;
+        setSetsByExercise((current) => ({
+          ...groupSetsByExercise(exerciseIds, setData),
+          ...current,
+        }));
+      })
+      .catch((loadError: unknown) => {
+        if (cancelled) return;
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Could not load sets.'
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [exercises]);
+
   async function toggleExercise(exercise: ReturnGetExercisesData) {
     const exerciseId = String(exercise.id);
     if (expandedExerciseId === exerciseId) {
@@ -138,7 +173,59 @@ export default function WorkoutPreview({
     }));
   }
 
+  function renderMetricsSkeleton(tiles: MetricTile[]) {
+    const isInline = tiles.length === 1;
+
+    return (
+      <div className="preview-metrics" aria-busy="true">
+        <div
+          className="preview-metric-grid"
+          style={
+            {
+              '--grid-columns': tiles.length + (isInline ? 1 : 0),
+            } as React.CSSProperties
+          }
+        >
+          {tiles.map((tile) => (
+            <div key={tile.label} className="metric-card">
+              <span className="metric-card-icon">
+                {createElement(tile.icon, { size: 16, stroke: 2 })}
+              </span>
+              <Skeleton width="70%" height={24} />
+              <span className="metric-card-label">{tile.label}</span>
+            </div>
+          ))}
+
+          {isInline && (
+            <div className="metric-card">
+              <Skeleton className="mb-1 size-7 rounded-lg" />
+              <Skeleton width="50%" height={24} />
+              <span className="metric-card-label">Well-being</span>
+              <Skeleton
+                width="100%"
+                height={6}
+                className="mt-1.5 rounded-full"
+              />
+            </div>
+          )}
+        </div>
+
+        {!isInline && (
+          <div className="wellbeing-card">
+            <div className="wellbeing-header">
+              <span className="wellbeing-label">Well-being</span>
+              <Skeleton width={56} height={24} />
+            </div>
+            <Skeleton width="100%" height={6} className="rounded-full" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   function renderMetrics(tiles: MetricTile[]) {
+    if (isLoading) return renderMetricsSkeleton(tiles);
+
     if (!metrics) {
       return (
         <p className="preview-empty">No results yet. Use Edit to add them.</p>
@@ -215,15 +302,20 @@ export default function WorkoutPreview({
   }
 
   function renderContent() {
-    if (isLoading) {
-      return (
-        <div className="flex justify-center p-4">
-          <LoadingCircle />
-        </div>
-      );
-    }
+    const group = isLoading
+      ? workout.workout_types.workout_group
+      : workoutGroup;
 
-    if (workoutGroup === 'RepetitionBased') {
+    if (group === 'RepetitionBased') {
+      if (isLoading) {
+        return (
+          <>
+            <Skeleton width={88} height={12} />
+            <ExerciseListSkeleton />
+          </>
+        );
+      }
+
       if (exercises.length === 0) {
         return (
           <p className="preview-empty">
@@ -262,13 +354,13 @@ export default function WorkoutPreview({
     const minutes = metrics?.duration_minutes ?? null;
     const meters = metrics?.distance_meters ?? null;
 
-    if (workoutGroup === 'DurationOnly') {
+    if (group === 'DurationOnly') {
       return renderMetrics([
         { label: 'Time', value: formatTime(minutes), icon: IconClock },
       ]);
     }
 
-    if (workoutGroup === 'DistanceDuration') {
+    if (group === 'DistanceDuration') {
       return renderMetrics([
         { label: 'Time', value: formatTime(minutes), icon: IconClock },
         { label: 'Distance', value: formatKm(meters), icon: IconRoute },
@@ -278,6 +370,14 @@ export default function WorkoutPreview({
           icon: IconGauge,
         },
       ]);
+    }
+
+    if (isLoading) {
+      return (
+        <div className="flex justify-center p-4">
+          <LoadingCircle />
+        </div>
+      );
     }
 
     return null;

@@ -131,10 +131,6 @@
     @apply mt-4 flex flex-col gap-4;
   }
 
-  .exercise-list-loading {
-    @apply flex min-h-[120px] items-center justify-center;
-  }
-
   .exercise-filters {
     @apply flex flex-col gap-2.5;
   }

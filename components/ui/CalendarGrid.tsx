@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { IconChevronDown } from '@tabler/icons-react';
-import LoadingCircle from '@/components/ui/feedback/LoadingCircle';
+import Skeleton from '@/components/ui/feedback/Skeleton';
 import DayWorkoutsPopUp from '@/components/ui/popups/DayWorkoutsPopUp';
 import { toDateKey } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
@@ -149,15 +149,26 @@ export default function CalendarGrid({
       </div>
 
       <div className="calendar-stats">
-        <span className="calendar-stat">
-          <strong>{monthStats.total}</strong> workouts
-        </span>
-        <span className="calendar-stat">
-          <strong>{monthStats.completed}</strong> completed
-        </span>
-        <span className="calendar-stat">
-          <strong>{monthStats.activeDays}</strong> active days
-        </span>
+        {(
+          [
+            [monthStats.total, 'workouts'],
+            [monthStats.completed, 'completed'],
+            [monthStats.activeDays, 'active days'],
+          ] as const
+        ).map(([value, label]) => (
+          <span key={label} className="calendar-stat">
+            {isLoading ? (
+              <Skeleton
+                width={16}
+                height={14}
+                className="inline-block align-middle"
+              />
+            ) : (
+              <strong>{value}</strong>
+            )}{' '}
+            {label}
+          </span>
+        ))}
       </div>
 
       {isYearPickerOpen ? (
@@ -191,13 +202,8 @@ export default function CalendarGrid({
             ))}
           </div>
 
-          <div className="relative overflow-hidden">
-            {isLoading && (
-              <div className="calendar-loading-spinner">
-                <LoadingCircle />
-              </div>
-            )}
-            <div className={cn('calendar-days', isLoading && 'opacity-30')}>
+          <div className="relative overflow-hidden" aria-busy={isLoading}>
+            <div className="calendar-days">
               {monthDays.map((day, index) => {
                 if (!day) {
                   return (
@@ -223,13 +229,18 @@ export default function CalendarGrid({
                     aria-label={`${day.toDateString()}, ${dayWorkouts.length} workouts`}
                     className={cn(
                       'calendar-day',
+                      isLoading && 'shimmer',
                       hasWorkouts && 'calendar-day-active',
                       allCompleted && 'calendar-day-done',
                       key === todayKey && 'calendar-day-today',
                       key === selectedDateKey && 'calendar-day-selected'
                     )}
                   >
-                    <span className="calendar-day-number">{day.getDate()}</span>
+                    {!isLoading && (
+                      <span className="calendar-day-number">
+                        {day.getDate()}
+                      </span>
+                    )}
 
                     {hasWorkouts && (
                       <>
